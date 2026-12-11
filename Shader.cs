@@ -1,4 +1,5 @@
 ﻿using OpenTK.Graphics.OpenGL4;
+using OpenTK.Mathematics;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -8,12 +9,30 @@ namespace Pacman
     public class Shader : IDisposable
     {
         int Handle;
+        private readonly Dictionary<string, int> uniformLocations = new();
+
+        private int GetUniformLocation(string name)
+        {
+            if (uniformLocations.TryGetValue(name, out int location))
+            {
+                return location;
+            }
+
+            location = GL.GetUniformLocation(Handle, name);
+            if (location == -1)
+            {
+                throw new Exception($"Uniform '{name}' not found in shader");
+            }
+
+            uniformLocations[name] = location;
+            return location;
+        }
 
         public Shader(string vertexPath, string fragmentPath)
         {
             string vertexSource = File.ReadAllText(vertexPath);
             string fragmentSource = File.ReadAllText(fragmentPath);
-
+            
             // 2. Create OpenGL shader objects
             int vertexShader = GL.CreateShader(ShaderType.VertexShader);
             int fragmentShader = GL.CreateShader(ShaderType.FragmentShader);
@@ -68,6 +87,16 @@ namespace Pacman
                 string error = GL.GetProgramInfoLog(program);
                 throw new Exception(error);
             }
+        }
+
+        public void SetMatrix4(string name, Matrix4 value)
+        {
+            GL.UniformMatrix4(GetUniformLocation(name), false, ref value);
+        }
+
+        public void SetVector4(string name, Vector4 value)
+        {
+            GL.Uniform4(GetUniformLocation(name), value);
         }
 
         public void Use()

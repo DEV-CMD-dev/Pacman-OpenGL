@@ -1,4 +1,5 @@
 ﻿using OpenTK.Graphics.OpenGL4;
+using OpenTK.Mathematics;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
@@ -20,6 +21,8 @@ namespace Pacman
 
         int VertexBufferObject;
         int VertexArrayObject;
+        private float xPos = 0.0f;
+        private float speed = 1.0f;
 
         public Game(int width, int height, string title) : base(GameWindowSettings.Default, new NativeWindowSettings() 
         { ClientSize = (width, height), Title = title })
@@ -33,7 +36,6 @@ namespace Pacman
 
             if (KeyboardState.IsKeyDown(Keys.Escape))
             {
-                
                 Close();
             }
         }
@@ -62,10 +64,34 @@ namespace Pacman
             GL.Clear(ClearBufferMask.ColorBufferBit);
 
             shader.Use();
-            
+            Matrix4 transform = Matrix4.CreateTranslation(xPos, 0.0f, 0.0f);
+            shader.SetMatrix4("u_Transform",transform);
+
+            HandleControls(args);
+
             GL.DrawArrays(PrimitiveType.Triangles, 0, 3);
 
             SwapBuffers();
+        }
+
+        private void HandleControls(FrameEventArgs args)
+        {
+            if (KeyboardState.IsKeyDown(Keys.Right))
+            {
+                xPos += speed * (float)args.Time;
+            }
+            if (KeyboardState.IsKeyDown(Keys.Left))
+            {
+                xPos -= speed * (float)args.Time;
+            }
+            if (KeyboardState.IsKeyDown(Keys.Space))
+            {
+                shader.SetVector4("u_Color",new Vector4(1.0f, 0.0f, 0.0f, 1.0f)); // red
+            }
+            else
+            {
+                shader.SetVector4("u_Color", new Vector4((0.529f, 0.808f, 0.922f, 1.0f))); // sky blue
+            }
         }
 
         protected override void OnFramebufferResize(FramebufferResizeEventArgs e)
