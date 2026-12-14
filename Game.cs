@@ -10,17 +10,25 @@ namespace Pacman
     {
         private Shader shader;
 
-        float[] pacmanVerts = CreatePacManVertices(
+        float[] pacmanVerts = CreatePacManAnimationFrames(
             radius: 0.08f, 
-            mouthAngleRad: 0.8f, 
-            segments: 32
+            maxMouthRad: 0.9f
         );
+        
+        private const int Segments = 32;
+        private const int VertsPerFrame = Segments + 2;
+        private const int FrameCount = 4;
         
         int VertexBufferObject;
         int VertexArrayObject;
+        
         private float xPos = 0.0f;
         private float yPos = 0.0f;
+        private int currentFrame = 0;
+        private int frameDirection = 1;
+        private float animTimer = 0.0f;
         private float rotationAngle = 0.0f;
+        private bool isMoving = false;
         private float speed = 0.7f;
 
         public Game(int width, int height, string title) : base(GameWindowSettings.Default, new NativeWindowSettings() 
@@ -36,6 +44,21 @@ namespace Pacman
             if (KeyboardState.IsKeyDown(Keys.Escape))
             {
                 Close();
+            }
+            
+            if (isMoving)
+            {
+                animTimer += (float)args.Time;
+                if (animTimer >= 0.05f)
+                {
+                    animTimer = 0.0f;
+                    currentFrame += frameDirection;
+                    
+                    if (currentFrame >= FrameCount - 1 || currentFrame <= 0)
+                    {
+                        frameDirection *= -1;
+                    }
+                }
             }
         }
 
@@ -68,8 +91,8 @@ namespace Pacman
             shader.SetVector4("u_Color", new Vector4(1.0f, 1.0f, 0.0f, 1.0f));
 
             HandleControls(args);
-
-            GL.DrawArrays(PrimitiveType.TriangleFan, 0, 34);
+            
+            GL.DrawArrays(PrimitiveType.TriangleFan, currentFrame * VertsPerFrame, VertsPerFrame);
 
             SwapBuffers();
         }
@@ -96,29 +119,52 @@ namespace Pacman
 
             return vertices;
         }
+        
+        public static float[] CreatePacManAnimationFrames(float radius, float maxMouthRad)
+        {
+            int floatsPerFrame = VertsPerFrame * 2;
+            float[] allFrames = new float[FrameCount * floatsPerFrame];
+
+            for (int f = 0; f < FrameCount; f++)
+            {
+                float t = (float)f / (FrameCount - 1);
+                float mouthAngleRad = 0.4f + (t * maxMouthRad);
+
+                float[] singleFrame = CreatePacManVertices(radius, mouthAngleRad, Segments);
+                Array.Copy(singleFrame, 0, allFrames, f * floatsPerFrame, floatsPerFrame);
+            }
+
+            return allFrames;
+        }
 
         private void HandleControls(FrameEventArgs args)
         {
+            isMoving = false;
+            
             if (KeyboardState.IsKeyDown(Keys.Right))
             {
                 xPos += speed * (float)args.Time;
                 rotationAngle = 0.0f;
+                isMoving = true;
             }
             if (KeyboardState.IsKeyDown(Keys.Left))
             {
                 xPos -= speed * (float)args.Time;
                 rotationAngle = MathF.PI;
+                isMoving = true;
             }
             if (KeyboardState.IsKeyDown(Keys.Up))
             {
                 yPos += speed * (float)args.Time;
                 rotationAngle = MathF.PI / 2;
+                isMoving = true;
             }
 
             if (KeyboardState.IsKeyDown(Keys.Down))
             {
                 yPos -= speed * (float)args.Time;
                 rotationAngle = 3 * MathF.PI / 2;
+                isMoving = true;
             }
         }
 
